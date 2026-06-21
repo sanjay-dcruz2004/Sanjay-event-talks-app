@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Hub</title>
+    <!-- Google Fonts: Plus Jakarta Sans for UI, Fira Code for code/labels -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Background Accent Blobs -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <div class="app-container">
+        <!-- Sidebar / Navigation Panel -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="logo-container">
+                    <i class="fa-solid fa-database logo-icon"></i>
+                    <div class="logo-ring"></div>
+                </div>
+                <div class="brand-text">
+                    <h1>BigQuery</h1>
+                    <span class="sub-brand">Release Notes Hub</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h2>Controls</h2>
+                <button id="refresh-btn" class="btn btn-primary btn-block">
+                    <span class="btn-content">
+                        <i class="fa-solid fa-rotate-right" id="refresh-icon"></i>
+                        <span>Refresh Notes</span>
+                    </span>
+                </button>
+                <div class="refresh-meta">
+                    <span>Status:</span>
+                    <span id="status-badge" class="badge-status status-loading">Initializing</span>
+                </div>
+                <div class="last-updated-container">
+                    <span class="label">Last synced:</span>
+                    <span id="last-updated-time">Never</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h2>Filter & Search</h2>
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search updates..." autocomplete="off">
+                    <button id="clear-search" class="clear-btn" style="display: none;">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="filter-group">
+                    <span class="filter-group-title">Filter by Type</span>
+                    <div class="filter-tags" id="type-filters">
+                        <button class="filter-tag active" data-type="all">
+                            <span class="bullet" style="background-color: var(--accent-blue);"></span>
+                            All <span class="count-pill" id="count-all">0</span>
+                        </button>
+                        <button class="filter-tag" data-type="Feature">
+                            <span class="bullet" style="background-color: var(--type-feature);"></span>
+                            Feature <span class="count-pill" id="count-feature">0</span>
+                        </button>
+                        <button class="filter-tag" data-type="Announcement">
+                            <span class="bullet" style="background-color: var(--type-announcement);"></span>
+                            Announcement <span class="count-pill" id="count-announcement">0</span>
+                        </button>
+                        <button class="filter-tag" data-type="Issue">
+                            <span class="bullet" style="background-color: var(--type-issue);"></span>
+                            Issue <span class="count-pill" id="count-issue">0</span>
+                        </button>
+                        <button class="filter-tag" data-type="Deprecation">
+                            <span class="bullet" style="background-color: var(--type-deprecation);"></span>
+                            Deprecation <span class="count-pill" id="count-deprecation">0</span>
+                        </button>
+                        <button class="filter-tag" data-type="General">
+                            <span class="bullet" style="background-color: var(--type-general);"></span>
+                            General <span class="count-pill" id="count-general">0</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="footer-note">
+                    <p>Fetches updates live from the official Google Cloud Feed</p>
+                    <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" class="feed-link">
+                        <i class="fa-solid fa-rss"></i> Raw XML Feed
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Display Panel -->
+        <main class="main-content">
+            <header class="content-header">
+                <div class="header-summary">
+                    <h2 id="view-title">All Release Notes</h2>
+                    <span id="item-count-summary" class="item-count-text">Showing 0 updates</span>
+                </div>
+                <div class="header-actions">
+                    <div class="sorting-selector">
+                        <label for="sort-select">Sort:</label>
+                        <select id="sort-select" class="custom-select">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                        </select>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Loading View -->
+            <div id="loading-state" class="state-container">
+                <div class="spinner-container">
+                    <div class="spinner"></div>
+                    <div class="spinner-glow"></div>
+                </div>
+                <h3>Fetching BigQuery Release Notes</h3>
+                <p>Downloading updates from Google Cloud servers and parsing feed data...</p>
+            </div>
+
+            <!-- Empty View -->
+            <div id="empty-state" class="state-container" style="display: none;">
+                <div class="empty-icon-container">
+                    <i class="fa-solid fa-folder-open empty-icon"></i>
+                </div>
+                <h3>No Release Notes Found</h3>
+                <p id="empty-message">We couldn't find any release notes matching your filters.</p>
+                <button id="reset-filters-btn" class="btn btn-secondary mt-3">Reset Filters</button>
+            </div>
+
+            <!-- Error View -->
+            <div id="error-state" class="state-container error-state" style="display: none;">
+                <div class="error-icon-container">
+                    <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                </div>
+                <h3>Failed to Sync Updates</h3>
+                <p id="error-message">An error occurred while fetching the release notes.</p>
+                <button id="retry-btn" class="btn btn-primary mt-3">
+                    <i class="fa-solid fa-rotate-right"></i> Try Again
+                </button>
+            </div>
+
+            <!-- Release Notes List -->
+            <div id="notes-container" class="notes-list" style="display: none;">
+                <!-- Cards will be dynamically injected here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Twitter/X Share Modal -->
+    <div class="modal-overlay" id="share-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-brands fa-x-twitter"></i> Share Release Note</h3>
+                <button class="modal-close-btn" id="close-modal-btn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Live Preview of Post -->
+                <div class="tweet-preview-container">
+                    <div class="preview-label">Live Preview on X</div>
+                    <div class="tweet-card">
+                        <div class="tweet-header">
+                            <div class="avatar">BQ</div>
+                            <div class="user-meta">
+                                <span class="display-name">BigQuery News</span>
+                                <span class="handle">@BigQueryNotes · Just now</span>
+                            </div>
+                        </div>
+                        <div class="tweet-text-preview" id="tweet-live-preview">
+                            <!-- Draft text will appear here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Text Area for Editing -->
+                <div class="composer-container">
+                    <label for="tweet-composer">Edit Post Content</label>
+                    <textarea id="tweet-composer" rows="6" maxlength="500" placeholder="What's happening?"></textarea>
+                    
+                    <div class="composer-meta">
+                        <div class="char-count-container">
+                            <svg class="progress-ring" width="24" height="24">
+                                <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.1)" stroke-width="2" fill="transparent" r="9" cx="12" cy="12"/>
+                                <circle class="progress-ring__circle" id="progress-circle" stroke="var(--accent-blue)" stroke-width="2.5" fill="transparent" r="9" cx="12" cy="12"/>
+                            </svg>
+                            <span id="char-counter">280</span>
+                        </div>
+                        <span id="warning-msg" class="warning-text" style="display: none;">Text exceeds limit!</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancel-share-btn">Cancel</button>
+                <button class="btn btn-twitter" id="submit-share-btn">
+                    <i class="fa-brands fa-x-twitter"></i> Post to X
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification System -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Custom Script -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
